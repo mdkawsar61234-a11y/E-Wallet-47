@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Wallet 47 (EW47)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .btn-grad {
+      background: linear-gradient(90deg, #6366f1 0%, #8b5cf6 100%);
+    }
+  </style>
+</head>
+<body class="text-white pb-20">
+
+  <!-- Firebase Configuration (সেট করা আছে) -->
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDEbrvvBxiu-mY5gpZmYc4ih8m9FHZnJC4",
+      authDomain: "e-wallat-47.firebaseapp.com",
+      databaseURL: "https://e-wallat-47-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "e-wallat-47",
+      storageBucket: "e-wallat-47.firebasestorage.app",
+      messagingSenderId: "573816567762",
+      appId: "1:573816567762:web:f5451cfe49db76645a7a0b",
+      measurementId: "G-7W0CL542KZ"
+    };
+
+    let db = null;
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      console.log("Firebase Connected!");
+    } catch (e) {
+      console.warn("Firebase offline fallback:", e);
+    }
+  </script>
+
+  <!-- Main Container -->
+  <div id="app" class="max-w-md mx-auto min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="p-4 flex items-center justify-between glass sticky top-0 z-30">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl btn-grad flex items-center justify-center font-bold text-lg shadow-lg">
+          EW
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight">E-Wallet 47</h1>
+          <p class="text-[11px] text-indigo-200" id="headerSub">User Portal</p>
+        </div>
+      </div>
+      <button onclick="togglePortal()" class="text-xs px-3 py-1.5 rounded-lg glass hover:bg-white/20 transition">
+        <i class="fa-solid fa-repeat mr-1"></i> <span id="switchLabel">Admin</span>
+      </button>
+    </header>
+
+    <!-- USER PORTAL -->
+    <main id="userPortal" class="p-4 space-y-4 flex-1">
+      <!-- Payment Numbers Card -->
+      <div class="glass rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-indigo-200 font-medium">পেমেন্ট নাম্বার (Send Money / Cash Out)</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Live</span>
+        </div>
+        <div class="flex items-center justify-between bg-white/5 p-2.5 rounded-xl">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span>
+            <span class="text-sm font-medium">bKash</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="dispBkash" class="font-mono font-bold text-sm">01838174153</span>
+            <button onclick="copyText('dispBkash')" class="text-xs text-indigo-300 hover:text-white"><i class="fa-regular fa-copy"></i></button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between bg-white/5 p-2.5 rounded-xl">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+            <span class="text-sm font-medium">Nagad</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="dispNagad" class="font-mono font-bold text-sm">01626675078</span>
+            <button onclick="copyText('dispNagad')" class="text-xs text-indigo-300 hover:text-white"><i class="fa-regular fa-copy"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="openTxForm('deposit')" class="btn-grad rounded-2xl p-4 text-left shadow-lg active:scale-95 transition">
+          <i class="fa-solid fa-circle-arrow-down text-xl mb-2 block"></i>
+          <div class="font-bold text-sm">Add Balance</div>
+          <div class="text-[11px] text-indigo-100">কমিশন ৫% • ২০০০-২০০০০৳</div>
+        </button>
+        <button onclick="openTxForm('withdraw')" class="glass rounded-2xl p-4 text-left hover:bg-white/15 active:scale-95 transition">
+          <i class="fa-solid fa-circle-arrow-up text-xl mb-2 block text-emerald-300"></i>
+          <div class="font-bold text-sm">Withdraw</div>
+          <div class="text-[11px] text-indigo-200">কমিশন ৮% • মিনিমাম ১০০০০৳</div>
+        </button>
+      </div>
+
+      <!-- Transaction Form -->
+      <div id="txFormCard" class="glass rounded-2xl p-4 space-y-3 hidden">
+        <div class="flex justify-between items-center">
+          <h3 id="txFormTitle" class="font-bold text-base">নতুন রিকোয়েস্ট</h3>
+          <button onclick="document.getElementById('txFormCard').classList.add('hidden')" class="text-sm text-gray-300"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <select id="txPlatform" class="w-full p-2.5 rounded-xl bg-slate-900/80 border border-white/15 text-sm">
+          <option value="1xBet">1xBet</option>
+          <option value="Baji44">Baji44</option>
+          <option value="99Bet">99Bet</option>
+          <option value="BD Game">BD Game</option>
+          <option value="222BD">222BD</option>
+        </select>
+        <select id="txMethod" class="w-full p-2.5 rounded-xl bg-slate-900/80 border border-white/15 text-sm">
+          <option value="bKash">bKash</option>
+          <option value="Nagad">Nagad</option>
+        </select>
+        <input id="txAmount" type="number" placeholder="টাকার পরিমাণ (BDT)" class="w-full p-2.5 rounded-xl bg-slate-900/80 border border-white/15 text-sm" />
+        <input id="txTrx" type="text" placeholder="TrxID / মোবাইল নাম্বার" class="w-full p-2.5 rounded-xl bg-slate-900/80 border border-white/15 text-sm" />
+        <button onclick="submitTx()" class="w-full btn-grad py-2.5 rounded-xl font-bold text-sm">সাবমিট করুন</button>
+      </div>
+
+      <!-- Recent Transactions -->
+      <div class="glass rounded-2xl p-4">
+        <h3 class="font-bold text-sm mb-3">সাম্প্রতিক লেনদেন</h3>
+        <div id="userTxList" class="space-y-2 text-xs text-indigo-100">
+          <p class="text-center opacity-70 py-4">কোনো লেনদেন নেই</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- ADMIN LOGIN -->
+    <main id="adminLogin" class="p-4 flex-1 flex items-center justify-center hidden">
+      <div class="glass rounded-2xl p-6 w-full space-y-4">
+        <div class="text-center">
+          <div class="w-12 h-12 rounded-xl btn-grad mx-auto flex items-center justify-center text-xl mb-2">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <h2 class="font-bold text-lg">Admin Login</h2>
+          <p class="text-xs text-indigo-200">E-Wallet 47 Control Panel</p>
+        </div>
+        <input id="admUser" type="text" placeholder="Username" class="w-full p-3 rounded-xl bg-slate-900/80 border border-white/15 text-sm" />
+        <input id="admPass" type="password" placeholder="Password" class="w-full p-3 rounded-xl bg-slate-900/80 border border-white/15 text-sm" />
+        <button onclick="loginAdmin()" class="w-full btn-grad py-3 rounded-xl font-bold text-sm">লগইন করুন</button>
+      </div>
+    </main>
+
+    <!-- ADMIN PORTAL -->
+    <main id="adminPortal" class="p-4 space-y-4 flex-1 hidden">
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <h3 class="font-bold text-sm">পেমেন্ট নাম্বার আপডেট করুন</h3>
+        <input id="editBkash" type="text" placeholder="bKash Number" class="w-full p-2.5 rounded-xl bg-slate-900/80 border border-white/15 text-sm" />
+        <input id="editNagad" type="text" placeholder="Nagad Number" class="w-full p-2.5 rounded-xl bg-slate-900/80 border border-white/15 text-sm" />
+        <button onclick="saveNumbers()" class="w-full bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-xl font-bold text-sm">সেভ করুন</button>
+      </div>
+
+      <div class="glass rounded-2xl p-4">
+        <h3 class="font-bold text-sm mb-3">সকল রিকোয়েস্ট (রিয়েল-টাইম)</h3>
+        <div id="adminTxList" class="space-y-2 text-xs">
+          <p class="text-center opacity-70 py-4">লোড হচ্ছে...</p>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Telegram Floating Button -->
+  <a href="https://t.me/ewallat27" target="_blank" class="fixed bottom-5 right-5 w-14 h-14 rounded-full bg-sky-500 hover:bg-sky-400 shadow-2xl flex items-center justify-center text-2xl z-40">
+    <i class="fa-brands fa-telegram"></i>
+  </a>
+
+  <script>
+    let currentType = 'deposit';
+    let isAdminLoggedIn = false;
+
+    function togglePortal() {
+      const userP = document.getElementById('userPortal');
+      const admLogin = document.getElementById('adminLogin');
+      const admP = document.getElementById('adminPortal');
+      const sub = document.getElementById('headerSub');
+      const btn = document.getElementById('switchLabel');
+
+      if (!userP.classList.contains('hidden')) {
+        userP.classList.add('hidden');
+        if (isAdminLoggedIn) {
+          admP.classList.remove('hidden');
+        } else {
+          admLogin.classList.remove('hidden');
+        }
+        sub.textContent = 'Admin Portal';
+        btn.textContent = 'User';
+      } else {
+        admLogin.classList.add('hidden');
+        admP.classList.add('hidden');
+        userP.classList.remove('hidden');
+        sub.textContent = 'User Portal';
+        btn.textContent = 'Admin';
+      }
+    }
+
+    function loginAdmin() {
+      const u = document.getElementById('admUser').value.trim();
+      const p = document.getElementById('admPass').value.trim();
+      if (u === 'kawsar01' && p === 'kawsar007') {
+        isAdminLoggedIn = true;
+        document.getElementById('adminLogin').classList.add('hidden');
+        document.getElementById('adminPortal').classList.remove('hidden');
+      } else {
+        alert('ভুল Username অথবা Password!');
+      }
+    }
+
+    function copyText(id) {
+      const text = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(text);
+      alert('কপি হয়েছে: ' + text);
+    }
+
+    function openTxForm(type) {
+      currentType = type;
+      document.getElementById('txFormTitle').textContent = type === 'deposit' ? 'Add Balance (Deposit)' : 'Withdraw Request';
+      document.getElementById('txFormCard').classList.remove('hidden');
+    }
+
+    function submitTx() {
+      const amount = Number(document.getElementById('txAmount').value);
+      const trx = document.getElementById('txTrx').value.trim();
+      const platform = document.getElementById('txPlatform').value;
+      const method = document.getElementById('txMethod').value;
+
+      if (!amount || !trx) return alert('সব তথ্য পূরণ করুন!');
+      const comm = currentType === 'deposit' ? Math.round(amount * 0.05) : Math.round(amount * 0.08);
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('en-GB') + ' • ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+      const data = { type: currentType, amount, comm, trx, platform, method, status: 'Pending', time: dateStr, ts: Date.now() };
+
+      if (db) {
+        db.ref('transactions').push(data).then(() => {
+          alert('রিকোয়েস্ট সফলভাবে পাঠানো হয়েছে!');
+          document.getElementById('txFormCard').classList.add('hidden');
+          document.getElementById('txAmount').value = '';
+          document.getElementById('txTrx').value = '';
+        });
+      }
+    }
+
+    function saveNumbers() {
+      const b = document.getElementById('editBkash').value.trim();
+      const n = document.getElementById('editNagad').value.trim();
+      if (db) {
+        db.ref('settings/numbers').set({ bkash: b, nagad: n }).then(() => {
+          alert('পেমেন্ট নাম্বার আপডেট হয়েছে!');
+        });
+      }
+    }
+
+    function updateStatus(key, status) {
+      if (db) db.ref('transactions/' + key + '/status').set(status);
+    }
+
+    // Real-time Listeners
+    if (db) {
+      db.ref('settings/numbers').on('value', snap => {
+        const val = snap.val();
+        if (val) {
+          if (val.bkash) {
+            document.getElementById('dispBkash').textContent = val.bkash;
+            document.getElementById('editBkash').value = val.bkash;
+          }
+          if (val.nagad) {
+            document.getElementById('dispNagad').textContent = val.nagad;
+            document.getElementById('editNagad').value = val.nagad;
+          }
+        }
+      });
+
+      db.ref('transactions').on('value', snap => {
+        const val = snap.val() || {};
+        const entries = Object.entries(val).reverse();
+        const userList = document.getElementById('userTxList');
+        const adminList = document.getElementById('adminTxList');
+
+        if (!entries.length) {
+          userList.innerHTML = '<p class="text-center opacity-70 py-4">কোনো লেনদেন নেই</p>';
+          adminList.innerHTML = '<p class="text-center opacity-70 py-4">কোনো রিকোয়েস্ট নেই</p>';
+          return;
+        }
+
+        userList.innerHTML = entries.map(([k, t]) => `
+          <div class="bg-white/5 p-3 rounded-xl flex justify-between items-center">
+            <div>
+              <div class="font-bold">${t.platform} • ${t.type.toUpperCase()}</div>
+              <div class="opacity-70 text-[10px]">${t.time} | ${t.method} | Trx: ${t.trx}</div>
+            </div>
+            <div class="text-right">
+              <div class="font-bold">৳${t.amount}</div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full ${t.status === 'Approved' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${t.status}</span>
+            </div>
+          </div>
+        `).join('');
+
+        adminList.innerHTML = entries.map(([k, t]) => `
+          <div class="bg-white/5 p-3 rounded-xl space-y-2">
+            <div class="flex justify-between">
+              <span class="font-bold">${t.platform} (${t.type}) — ৳${t.amount}</span>
+              <span class="text-amber-300">${t.status}</span>
+            </div>
+            <div class="opacity-75 text-[10px]">${t.method} | Trx: ${t.trx} | কমিশন: ৳${t.comm} | ${t.time}</div>
+            <div class="flex gap-2">
+              <button onclick="updateStatus('${k}', 'Approved')" class="flex-1 bg-emerald-600 py-1 rounded-lg text-[11px] font-bold">Approve</button>
+              <button onclick="updateStatus('${k}', 'Rejected')" class="flex-1 bg-rose-600 py-1 rounded-lg text-[11px] font-bold">Reject</button>
+            </div>
+          </div>
+        `).join('');
+      });
+    }
+  </script>
+</body>
+</html>
